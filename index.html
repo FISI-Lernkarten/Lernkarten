@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lernkarten">
+<title>Lernkarten FISI</title>
+<style>
+/* VOICE everyday learning tool for one apprentice, calm and clear
+   IDEA a Leitner card box: five compartments behind one big index card
+   PICTURE the box drawn as five compartments with card stacks; in learning mode the index card itself
+   COLOUR school blue ground #1F4E9A, white card, red header rule of an index card, green/red answer buttons
+   TYPE system font of the device (no external font server)
+   LAYOUT one column, max 640px: title, box, stacks, start; learning view = card full width, buttons at the thumb */
+:root{color-scheme:light dark;--bg:light-dark(#1F4E9A,#0b1a33);--band:light-dark(#0F2A5C,#071226);--card:light-dark(#ffffff,#18243a);--ink:light-dark(#14213a,#e8eefb);--soft:light-dark(#5b6b86,#9fb0cf);--line:light-dark(#d7e2f5,#2a3a58);--rule:#e0383e;--ok:#138a4a;--no:#c62f35;--accent:#f2b705;--on:#ffffff}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--on);font:17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+.wrap{max-width:640px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+h1{font-size:clamp(30px,8vw,40px);line-height:1.05;letter-spacing:-.02em;margin:8px 0 4px}
+.sub{color:#cfdbf3;margin:0 0 18px}
+.panel{background:var(--card);color:var(--ink);border-radius:18px;padding:18px;margin:0 0 16px}
+.panel h2{font-size:20px;margin:0 0 10px}
+.box{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;align-items:end;background:var(--band);border-radius:18px;padding:16px 12px 12px;margin:0 0 16px}
+.fach{display:flex;flex-direction:column;align-items:center;gap:6px}
+.stack{width:100%;height:110px;display:flex;align-items:flex-end;justify-content:center;border-bottom:3px solid #6f8fca}
+.pile{width:78%;background:repeating-linear-gradient(180deg,#fff 0 5px,#c9d6ef 5px 6px);border-radius:4px 4px 0 0;border-top:4px solid var(--rule);min-height:4px;transition:height .4s}
+.fach b{font-size:22px;line-height:1;color:#fff}
+.fach small{font-size:13px;color:#cfdbf3;text-align:center}
+.fach.due b{color:var(--accent)}
+.box .empty{grid-column:1/-1;color:#cfdbf3;font-size:15px;text-align:center;align-self:center}
+.legend{grid-column:1/-1;font-size:14px;color:#cfdbf3;margin-top:4px}
+.decks label{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+.decks label:first-of-type{border-top:0}
+.decks input{width:24px;height:24px;flex:none;accent-color:#1F4E9A}
+.decks .n{margin-left:auto;color:var(--soft);font-size:14px;white-space:nowrap;text-align:right}
+.lj{font-size:14px;font-weight:700;color:var(--soft);margin:12px 0 2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button{font:inherit;font-weight:700;border:0;border-radius:14px;min-height:52px;padding:0 20px;cursor:pointer}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.go{background:var(--accent);color:#14213a;width:100%;font-size:20px;min-height:60px}
+.go:disabled{opacity:.5;cursor:default}
+.ghost{background:transparent;color:var(--ink);border:2px solid var(--line);min-height:44px;font-size:15px}
+.mini{font-size:15px;color:var(--soft)}
+.note{background:#fff6d6;color:#3d3000;border-radius:14px;padding:12px 14px;margin:0 0 16px;font-size:15px}
+.note button{min-height:40px;font-size:14px;background:#3d3000;color:#fff6d6;margin-top:8px}
+textarea{width:100%;min-height:80px;font:14px/1.4 ui-monospace,Menlo,monospace;border:2px solid var(--line);border-radius:12px;padding:10px;background:transparent;color:var(--ink);overflow-wrap:anywhere}
+select{font:inherit;font-size:16px;border:2px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--card);color:var(--ink)}
+/* Lernen */
+#learn{display:none}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 0 12px}
+.top button{background:transparent;color:#fff;border:2px solid #6f8fca;min-height:44px;font-size:15px}
+.bar{height:8px;background:#0F2A5C;border-radius:8px;overflow:hidden;margin:0 0 14px}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.ic{background:var(--card);color:var(--ink);border-radius:16px;min-height:min(58vh,460px);display:flex;flex-direction:column;box-shadow:0 10px 0 rgba(0,0,0,.18);overflow:hidden}
+.ic .head{border-bottom:3px solid var(--rule);padding:12px 16px;font-size:14px;color:var(--soft);display:flex;justify-content:space-between;gap:10px}
+.ic .body{flex:1;padding:18px 18px 22px;display:flex;flex-direction:column;justify-content:center}
+.front{font-size:clamp(26px,7vw,36px);font-weight:700;line-height:1.15;text-align:center;overflow-wrap:anywhere}
+.back{display:none;margin-top:16px;padding-top:14px;border-top:2px dashed var(--line);font-size:18px;line-height:1.5}
+.back p{margin:0 0 10px}
+.flip .front{font-size:22px}
+.flip .back{display:block}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px;line-height:1.25}
+.frac>span:first-child{border-bottom:2px solid currentColor;padding:0 4px}
+.frac>span:last-child{padding:0 4px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.acts .turn{grid-column:1/-1;background:#fff;color:#14213a;font-size:20px;min-height:60px}
+.acts .no{background:var(--no);color:#fff;font-size:18px;min-height:60px;white-space:nowrap;padding:0 10px}
+.acts .ok{background:var(--ok);color:#fff;font-size:18px;min-height:60px;white-space:nowrap;padding:0 10px}
+.done{text-align:center;padding:30px 18px}
+.done b{font-size:40px;display:block}
+footer{font-size:13px;color:#cfdbf3;margin-top:8px}
+@media (prefers-reduced-motion:reduce){.pile,.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<section id="home">
+  <h1>Fachbegriffe lernen</h1>
+  <p class="sub">Lernkartei nach Leitner · FISI · KöP</p>
+  <div class="note" id="hint" hidden>
+    <b>Tipp fürs iPhone:</b> Tippen Sie in Safari auf <b>Teilen</b> und dann auf <b>„Zum Home-Bildschirm“</b>. Dann ist die Lernkartei eine App – und Ihr Lernstand bleibt sicher gespeichert.<br>
+    <button id="hintx" type="button">Verstanden</button>
+  </div>
+  <div class="box" id="box" aria-label="Lernkartei mit fünf Fächern"></div>
+  <div class="panel">
+    <h2>Heute</h2>
+    <p id="today" style="margin:0 0 14px"></p>
+    <button class="go" id="start" type="button">Lernen starten</button>
+    <p class="mini" style="margin:12px 0 0">Neue Karten pro Tag:
+      <select id="newper"><option>5</option><option>10</option><option>15</option><option>20</option><option>30</option></select></p>
+  </div>
+  <div class="panel decks" id="decks"><h2>Was möchten Sie lernen?</h2></div>
+  <div class="panel">
+    <h2>So funktioniert die Lernkartei</h2>
+    <p style="margin:0 0 8px">Sie lesen den Begriff und überlegen die Antwort. Dann drehen Sie die Karte um und vergleichen. <b>Gewusst?</b> Die Karte rückt ein Fach weiter. <b>Nicht gewusst?</b> Die Karte geht zurück in Fach 1 und kommt gleich noch einmal.</p>
+    <p class="mini" style="margin:0">Fach 1 jeden Tag · Fach 2 alle 2 Tage · Fach 3 alle 4 Tage · Fach 4 alle 8 Tage · Fach 5 alle 16 Tage.</p>
+  </div>
+  <div class="panel">
+    <h2>Lernstand sichern</h2>
+    <p class="mini" style="margin:0 0 10px">Kopieren Sie den Code und speichern Sie ihn in Ihren Notizen. Mit dem Code holen Sie Ihren Lernstand zurück – auch auf einem neuen Handy.</p>
+    <div class="row"><button class="ghost" id="copy" type="button">Code kopieren</button><span class="mini" id="copymsg"></span></div>
+    <textarea id="code" aria-label="Sicherungscode" placeholder="Hier einen gespeicherten Code einfügen"></textarea>
+    <div class="row" style="margin-top:10px"><button class="ghost" id="load" type="button">Code übernehmen</button><button class="ghost" id="reset" type="button">Neu anfangen</button><span class="mini" id="loadmsg"></span></div>
+  </div>
+  <footer id="foot"></footer>
+</section>
+
+<section id="learn" aria-live="polite">
+  <div class="top"><span id="cnt"></span><button id="stop" type="button">Beenden</button></div>
+  <div class="bar"><i id="prog"></i></div>
+  <div id="stage"></div>
+</section>
+</div>
+
+<script>
+{
+const KARTEN = [{"id":"2-BW01a-01","lj":"2. Lehrjahr · IT2V","st":"BW01 · IPv4-Grundlagen","v":"Switch","h":"Verbindet Geräte im selben Netz. Er arbeitet mit MAC-Adressen (OSI-Schicht 2)."},{"id":"2-BW01a-02","lj":"2. Lehrjahr · IT2V","st":"BW01 · IPv4-Grundlagen","v":"Router","h":"Verbindet verschiedene Netze. Er arbeitet mit IP-Adressen (OSI-Schicht 3)."},{"id":"2-BW01a-03","lj":"2. Lehrjahr · IT2V","st":"BW01 · IPv4-Grundlagen","v":"MAC-Adresse","h":"Media Access Control = Medien-Zugriffs-Steuerung. 48 bit, hexadezimal, fest in der Netzwerkkarte. Gilt nur im eigenen Netz."},{"id":"2-BW01a-04","lj":"2. Lehrjahr · IT2V","st":"BW01 · IPv4-Grundlagen","v":"IPv4-Adresse","h":"Internet Protocol Version 4. 32 bit in 4 Oktetten, Dotted-Decimal-Schreibweise (= Punkt-Dezimal-Schreibweise, z. B. 192.168.20.5); je 0 bis 255. Wird vergeben: per DHCP oder von Hand."},{"id":"2-BW01a-05","lj":"2. Lehrjahr · IT2V","st":"BW01 · IPv4-Grundlagen","v":"Oktett","h":"Eine Gruppe aus 8 bit. Eine IPv4-Adresse hat 4 Oktette."},{"id":"2-BW01a-06","lj":"2. Lehrjahr · IT2V","st":"BW01 · IPv4-Grundlagen","v":"Binäre Stellenwerte eines Oktetts","h":"128 · 64 · 32 · 16 · 8 · 4 · 2 · 1"},{"id":"2-BW01a-07","lj":"2. Lehrjahr · IT2V","st":"BW01 · IPv4-Grundlagen","v":"Präfix /24 – welche Maske?","h":"255.255.255.0 (/8 = 255.0.0.0 · /16 = 255.255.0.0)"},{"id":"2-BW01a-08","lj":"2. Lehrjahr · IT2V","st":"BW01 · IPv4-Grundlagen","v":"Netzadresse","h":"Alle Hostbits sind 0. Beispiel: 192.168.20.0 bei /24."},{"id":"2-BW01a-09","lj":"2. Lehrjahr · IT2V","st":"BW01 · IPv4-Grundlagen","v":"Broadcastadresse","h":"Alle Hostbits sind 1. Eine Nachricht an alle im Netz. Beispiel: 192.168.20.255 bei /24."},{"id":"2-BW01a-10","lj":"2. Lehrjahr · IT2V","st":"BW01 · IPv4-Grundlagen","v":"Anzahl nutzbarer Hosts","h":"2^{h} − 2 (h = Hostbits). Netzadresse und Broadcast fallen weg. /24 → 254 Hosts."},{"id":"2-BW01a-11","lj":"2. Lehrjahr · IT2V","st":"BW01 · IPv4-Grundlagen","v":"Gateway","h":"Die Adresse des Routers im eigenen Netz. Meist .254 – bei uns immer .254."},{"id":"2-BW01a-12","lj":"2. Lehrjahr · IT2V","st":"BW01 · IPv4-Grundlagen","v":"Gleiches Netz?","h":"Netzanteil gleich → direkt über den Switch. Netzanteil verschieden → über den Router (Gateway)."},{"id":"2-BW01a-13","lj":"2. Lehrjahr · IT2V","st":"BW01 · IPv4-Grundlagen","v":"Private IPv4-Netze","h":"10.0.0.0/8 · 172.16.0.0/12 · 192.168.0.0/16 – werden im Internet nicht weitergeleitet."},{"id":"2-BW01a-14","lj":"2. Lehrjahr · IT2V","st":"BW01 · IPv4-Grundlagen","v":"127.0.0.1","h":"Loopback = Rückschleife: der eigene Computer (Test)."},{"id":"2-BW01a-15","lj":"2. Lehrjahr · IT2V","st":"BW01 · IPv4-Grundlagen","v":"169.254.x.x","h":"APIPA-Adresse: Der PC hat keinen DHCP-Server erreicht und sich selbst eine Adresse gegeben."},{"id":"2-BW01a-16","lj":"2. Lehrjahr · IT2V","st":"BW01 · IPv4-Grundlagen","v":"Reihenfolge der Fehlersuche im Netz","h":"Kabel → ping 127.0.0.1 → ipconfig → ping Gateway → ping 8.8.8.8 → ping Name | Was prüft jeder Schritt? Kabel: Leuchtet die Lampe? · ping 127.0.0.1: Funktioniert die eigene Netzwerkkarte (Software)? · ipconfig: Stimmen Adresse, Maske und Gateway – oder steht da 169.254? · ping Gateway: Geht das eigene Netz bis zum Router? · ping 8.8.8.8: Geht das Internet? · ping Name: Funktioniert DNS?"},{"id":"2-BW01a-17","lj":"2. Lehrjahr · IT2V","st":"BW01 · IPv4-Grundlagen","v":"ping","h":"Prüft, ob ein Gerät antwortet. Nutzt das Protokoll ICMP. ICMP = Internet Control Message Protocol = Internet-Steuer-Nachrichten-Protokoll."},{"id":"2-BW01a-18","lj":"2. Lehrjahr · IT2V","st":"BW01 · IPv4-Grundlagen","v":"ipconfig","h":"Zeigt unter Windows die eigene IP-Adresse, Maske, Gateway und DNS-Server."},{"id":"2-BW01a-19","lj":"2. Lehrjahr · IT2V","st":"BW01 · IPv4-Grundlagen","v":"Fehlerbericht – 4 Teile","h":"Problem → Ursache → Maßnahme → Test"},{"id":"2-BW02a-01","lj":"2. Lehrjahr · IT2V","st":"BW02 · Subnetting, IPv6, DHCP, DNS","v":"Anzahl Subnetze","h":"2^{n} (n = geliehene Bits). Neues Präfix = altes Präfix + n."},{"id":"2-BW02a-02","lj":"2. Lehrjahr · IT2V","st":"BW02 · Subnetting, IPv6, DHCP, DNS","v":"Blockgröße","h":"2^{h} (h = Hostbits). Beispiel /27: 2^{5} = 32."},{"id":"2-BW02a-03","lj":"2. Lehrjahr · IT2V","st":"BW02 · Subnetting, IPv6, DHCP, DNS","v":"/26 – Block, Hosts, Maske","h":"Block 64 · 62 Hosts · Maske 255.255.255.192"},{"id":"2-BW02a-04","lj":"2. Lehrjahr · IT2V","st":"BW02 · Subnetting, IPv6, DHCP, DNS","v":"/27 – Block, Hosts, Maske","h":"Block 32 · 30 Hosts · Maske 255.255.255.224"},{"id":"2-BW02a-05","lj":"2. Lehrjahr · IT2V","st":"BW02 · Subnetting, IPv6, DHCP, DNS","v":"/28 – Block, Hosts, Maske","h":"Block 16 · 14 Hosts · Maske 255.255.255.240"},{"id":"2-BW02a-06","lj":"2. Lehrjahr · IT2V","st":"BW02 · Subnetting, IPv6, DHCP, DNS","v":"/29 – Block, Hosts, Maske","h":"Block 8 · 6 Hosts · Maske 255.255.255.248"},{"id":"2-BW02a-07","lj":"2. Lehrjahr · IT2V","st":"BW02 · Subnetting, IPv6, DHCP, DNS","v":"/30 – Block, Hosts, Maske","h":"Block 4 · 2 Hosts · Maske 255.255.255.252"},{"id":"2-BW02a-08","lj":"2. Lehrjahr · IT2V","st":"BW02 · Subnetting, IPv6, DHCP, DNS","v":"Subnetting Weg 2 (Blöcke)","h":"Blöcke beginnen bei 0 und springen um die Blockgröße. Netzadresse = Blockanfang · Broadcast = nächster Blockanfang − 1."},{"id":"2-BW02a-09","lj":"2. Lehrjahr · IT2V","st":"BW02 · Subnetting, IPv6, DHCP, DNS","v":"Hostbedarf → Präfix","h":"Kleinstes h mit 2^h − 2 ≥ Bedarf. Präfix = 32 − h."},{"id":"2-BW02a-10","lj":"2. Lehrjahr · IT2V","st":"BW02 · Subnetting, IPv6, DHCP, DNS","v":"IPv6-Adresse","h":"Internet Protocol Version 6. 128 bit, 8 Blöcke, hexadezimal. Subnetz meist /64. Kein Broadcast. Statt Broadcast gibt es Multicast: ff02::1 = an alle Geräte im eigenen Netz."},{"id":"2-BW02a-11","lj":"2. Lehrjahr · IT2V","st":"BW02 · Subnetting, IPv6, DHCP, DNS","v":"IPv6 kürzen – 2 Regeln","h":"1. Führende Nullen in jedem Block weglassen. 2. Genau einmal eine Folge von Null-Blöcken durch :: ersetzen."},{"id":"2-BW02a-12","lj":"2. Lehrjahr · IT2V","st":"BW02 · Subnetting, IPv6, DHCP, DNS","v":"fe80::","h":"Link-Local-Adresse in IPv6: gilt nur im eigenen Netzabschnitt."},{"id":"2-BW02a-13","lj":"2. Lehrjahr · IT2V","st":"BW02 · Subnetting, IPv6, DHCP, DNS","v":"DHCP","h":"Dynamic Host Configuration Protocol = Protokoll für die dynamische Host-Konfiguration. Vergibt IP-Adresse, Maske, Gateway und DNS automatisch."},{"id":"2-BW02a-14","lj":"2. Lehrjahr · IT2V","st":"BW02 · Subnetting, IPv6, DHCP, DNS","v":"DHCP – die 4 Schritte (DORA)","h":"Discover → Offer → Request → Acknowledge (suchen → anbieten → anfordern → bestätigen)"},{"id":"2-BW02a-15","lj":"2. Lehrjahr · IT2V","st":"BW02 · Subnetting, IPv6, DHCP, DNS","v":"DHCP-Reservierung","h":"Ein Gerät bekommt über seine MAC-Adresse immer dieselbe IP-Adresse, z. B. ein Drucker. Warum? Drucker und Server müssen immer unter derselben Adresse erreichbar sein."},{"id":"2-BW02a-16","lj":"2. Lehrjahr · IT2V","st":"BW02 · Subnetting, IPv6, DHCP, DNS","v":"Lease","h":"Die Zeit, für die ein Gerät seine IP-Adresse vom DHCP-Server „ausleiht“."},{"id":"2-BW02a-17","lj":"2. Lehrjahr · IT2V","st":"BW02 · Subnetting, IPv6, DHCP, DNS","v":"DHCP-Relay","h":"Router leiten keine Broadcasts weiter. Das Relay (IP-Helper) auf dem Router reicht DHCP-Anfragen an den Server in einem anderen Netz weiter."},{"id":"2-BW02a-18","lj":"2. Lehrjahr · IT2V","st":"BW02 · Subnetting, IPv6, DHCP, DNS","v":"DNS","h":"Domain Name System = Domänen-Namen-System. Übersetzt Namen wie www.beispiel.de in IP-Adressen."},{"id":"2-BW02a-19","lj":"2. Lehrjahr · IT2V","st":"BW02 · Subnetting, IPv6, DHCP, DNS","v":"DNS-Eintrag A","h":"Name → IPv4-Adresse"},{"id":"2-BW02a-20","lj":"2. Lehrjahr · IT2V","st":"BW02 · Subnetting, IPv6, DHCP, DNS","v":"DNS-Eintrag AAAA","h":"Name → IPv6-Adresse"},{"id":"2-BW02a-21","lj":"2. Lehrjahr · IT2V","st":"BW02 · Subnetting, IPv6, DHCP, DNS","v":"DNS-Eintrag PTR","h":"IP-Adresse → Name (Rückwärtssuche)"},{"id":"2-BW02a-22","lj":"2. Lehrjahr · IT2V","st":"BW02 · Subnetting, IPv6, DHCP, DNS","v":"DNS-Eintrag CNAME","h":"Zweitname (Alias) für einen anderen Namen"},{"id":"2-BW02a-23","lj":"2. Lehrjahr · IT2V","st":"BW02 · Subnetting, IPv6, DHCP, DNS","v":"DNS-Eintrag MX","h":"Mailserver einer Domäne"},{"id":"2-BW02a-24","lj":"2. Lehrjahr · IT2V","st":"BW02 · Subnetting, IPv6, DHCP, DNS","v":"Fehlerbild: IP geht, Name nicht","h":"DNS-Fehler. Prüfen mit nslookup."},{"id":"2-BW02b-01","lj":"2. Lehrjahr · IT2V","st":"BW02 · Protokolle und Ports","v":"OSI-Modell","h":"7 Schichten: 1 Bitübertragung · 2 Sicherung · 3 Vermittlung · 4 Transport · 5 Sitzung · 6 Darstellung · 7 Anwendung"},{"id":"2-BW02b-02","lj":"2. Lehrjahr · IT2V","st":"BW02 · Protokolle und Ports","v":"Auf welcher OSI-Schicht arbeiten Switch, Router, TCP/UDP?","h":"Switch 2 · Router 3 · TCP/UDP 4 | Warum? Der Switch liest MAC-Adressen (Schicht 2). Der Router liest IP-Adressen (Schicht 3). TCP und UDP arbeiten mit Ports (Schicht 4)."},{"id":"2-BW02b-03","lj":"2. Lehrjahr · IT2V","st":"BW02 · Protokolle und Ports","v":"TCP","h":"Transmission Control Protocol = Übertragungs-Steuerungs-Protokoll. Verbindungsorientiert mit Drei-Wege-Handshake, jedes Paket wird bestätigt → zuverlässig. Beispiele: Webseiten (HTTPS), E-Mail, Dateiübertragung."},{"id":"2-BW02b-04","lj":"2. Lehrjahr · IT2V","st":"BW02 · Protokolle und Ports","v":"UDP","h":"User Datagram Protocol = Nutzer-Datenpaket-Protokoll. Verbindungslos, keine Bestätigung → schnell, gut für Echtzeit. Beispiele: DNS, DHCP, Videotelefonie, Streaming."},{"id":"2-BW02b-05","lj":"2. Lehrjahr · IT2V","st":"BW02 · Protokolle und Ports","v":"Port","h":"Die „Tür“ zu einem Dienst auf dem Rechner. IP-Adresse + Port = Socket, z. B. 192.168.20.5:445."},{"id":"2-BW02b-06","lj":"2. Lehrjahr · IT2V","st":"BW02 · Protokolle und Ports","v":"HTTP / HTTPS – Ports","h":"80 / 443 (TCP) · HTTPS ist mit TLS verschlüsselt"},{"id":"2-BW02b-07","lj":"2. Lehrjahr · IT2V","st":"BW02 · Protokolle und Ports","v":"DNS – Port","h":"53 (UDP, auch TCP)"},{"id":"2-BW02b-08","lj":"2. Lehrjahr · IT2V","st":"BW02 · Protokolle und Ports","v":"DHCP – Ports","h":"67 Server / 68 Client (UDP)"},{"id":"2-BW02b-09","lj":"2. Lehrjahr · IT2V","st":"BW02 · Protokolle und Ports","v":"SMTP","h":"Simple Mail Transfer Protocol = einfaches Mail-Übertragungs-Protokoll. E-Mails versenden. Port 25 (587), SMTPS 465."},{"id":"2-BW02b-10","lj":"2. Lehrjahr · IT2V","st":"BW02 · Protokolle und Ports","v":"IMAP","h":"Internet Message Access Protocol = Protokoll für den Zugriff auf Nachrichten. Mails bleiben auf dem Server (mehrere Geräte). Port 143, IMAPS 993."},{"id":"2-BW02b-11","lj":"2. Lehrjahr · IT2V","st":"BW02 · Protokolle und Ports","v":"POP3","h":"Post Office Protocol 3 = Postamt-Protokoll. Mails abholen und lokal speichern. Port 110, POP3S 995."},{"id":"2-BW02b-12","lj":"2. Lehrjahr · IT2V","st":"BW02 · Protokolle und Ports","v":"SSH – Port","h":"22 (TCP) · sicherer Fernzugriff auf die Kommandozeile"},{"id":"2-BW02b-13","lj":"2. Lehrjahr · IT2V","st":"BW02 · Protokolle und Ports","v":"Telnet","h":"Fernzugriff, Port 23 – veraltet, das Passwort geht im Klartext. Ersatz: SSH."},{"id":"2-BW02b-14","lj":"2. Lehrjahr · IT2V","st":"BW02 · Protokolle und Ports","v":"SMB","h":"Server Message Block = Server-Nachrichten-Block. Datei- und Druckerfreigaben unter Windows. Port 445."},{"id":"2-BW02b-15","lj":"2. Lehrjahr · IT2V","st":"BW02 · Protokolle und Ports","v":"NFS","h":"Network File System = Netzwerk-Dateisystem. Dateifreigaben unter Linux/Unix. Port 2049."},{"id":"2-BW02b-16","lj":"2. Lehrjahr · IT2V","st":"BW02 · Protokolle und Ports","v":"RDP – Port","h":"3389 (TCP) · Remotedesktop unter Windows"},{"id":"2-BW02b-17","lj":"2. Lehrjahr · IT2V","st":"BW02 · Protokolle und Ports","v":"NTP","h":"Network Time Protocol = Netzwerk-Zeit-Protokoll. Uhrzeit synchronisieren. Port 123 (UDP)."},{"id":"2-BW02b-18","lj":"2. Lehrjahr · IT2V","st":"BW02 · Protokolle und Ports","v":"ARP","h":"Address Resolution Protocol = Adress-Auflösungs-Protokoll. Findet zur IP-Adresse die MAC-Adresse im eigenen Netz."},{"id":"2-BW02b-19","lj":"2. Lehrjahr · IT2V","st":"BW02 · Protokolle und Ports","v":"ICMP","h":"Internet Control Message Protocol = Internet-Steuer-Nachrichten-Protokoll. Wird von ping und traceroute genutzt."},{"id":"2-BW02b-20","lj":"2. Lehrjahr · IT2V","st":"BW02 · Protokolle und Ports","v":"IPsec","h":"IP Security = IP-Sicherheit. Verschlüsselt IP-Pakete auf Schicht 3 – typisch für VPN zwischen Standorten."},{"id":"2-BW03a-01","lj":"2. Lehrjahr · IT2V","st":"BW03 · Rechenblock","v":"1 Byte = ? bit","h":"1 Byte = 8 bit. b = bit, B = Byte. bit schreibt man immer klein."},{"id":"2-BW03a-02","lj":"2. Lehrjahr · IT2V","st":"BW03 · Rechenblock","v":"Dezimale Präfixe (SI)","h":"1 kB = 10³ · 1 MB = 10⁶ · 1 GB = 10⁹ · 1 TB = 10¹² Byte – Hersteller und Datenraten"},{"id":"2-BW03a-03","lj":"2. Lehrjahr · IT2V","st":"BW03 · Rechenblock","v":"Binäre Präfixe (IEC)","h":"1 KiB = 2¹⁰ · 1 MiB = 2²⁰ · 1 GiB = 2³⁰ · 1 TiB = 2⁴⁰ Byte – Betriebssystem und RAM"},{"id":"2-BW03a-04","lj":"2. Lehrjahr · IT2V","st":"BW03 · Rechenblock","v":"GiB in MiB umrechnen","h":"2^{30} ÷ 2^{20} = 2^{30 − 20} = 2^{10} = 1 024 → 1 GiB = 1 024 MiB"},{"id":"2-BW03a-05","lj":"2. Lehrjahr · IT2V","st":"BW03 · Rechenblock","v":"Zehnerpotenzen teilen","h":"Hochzahlen abziehen: 10⁹ ÷ 10⁶ = 10³"},{"id":"2-BW03a-06","lj":"2. Lehrjahr · IT2V","st":"BW03 · Rechenblock","v":"Übertragungsdauer – Formel","h":"t = {{Datenmenge (Byte) × 8 // Datenrate (bit/s)}} · Ergebnis in Sekunden"},{"id":"2-BW03a-07","lj":"2. Lehrjahr · IT2V","st":"BW03 · Rechenblock","v":"Datenmenge eines Bildes","h":"Datenmenge (Byte) = {{Breite × Höhe × Farbtiefe (bit) // 8}}"},{"id":"2-BW03a-08","lj":"2. Lehrjahr · IT2V","st":"BW03 · Rechenblock","v":"Sekunden in Stunden","h":"s ÷ (60 × 60 = 3 600) = h"},{"id":"2-BW03a-09","lj":"2. Lehrjahr · IT2V","st":"BW03 · Rechenblock","v":"RAID","h":"Redundant Array of Independent Disks = redundante Anordnung unabhängiger Festplatten. Mehrere Platten arbeiten zusammen."},{"id":"2-BW03a-10","lj":"2. Lehrjahr · IT2V","st":"BW03 · Rechenblock","v":"RAID 0","h":"Striping: n × C nutzbar · keine Platte darf ausfallen (n = Anzahl der Platten, C = Kapazität einer Platte)"},{"id":"2-BW03a-11","lj":"2. Lehrjahr · IT2V","st":"BW03 · Rechenblock","v":"RAID 1","h":"Spiegelung: Kapazität einer Platte (C) nutzbar · 1 Platte darf ausfallen (n = Anzahl der Platten, C = Kapazität einer Platte)"},{"id":"2-BW03a-12","lj":"2. Lehrjahr · IT2V","st":"BW03 · Rechenblock","v":"RAID 5","h":"(n − 1) × C nutzbar · 1 Platte darf ausfallen (n = Anzahl der Platten, C = Kapazität einer Platte)"},{"id":"2-BW03a-13","lj":"2. Lehrjahr · IT2V","st":"BW03 · Rechenblock","v":"RAID 6","h":"(n − 2) × C nutzbar · 2 Platten dürfen ausfallen (n = Anzahl der Platten, C = Kapazität einer Platte)"},{"id":"2-BW03a-14","lj":"2. Lehrjahr · IT2V","st":"BW03 · Rechenblock","v":"RAID 10","h":"(n ÷ 2) × C nutzbar · mindestens 1 Platte darf ausfallen (n = Anzahl der Platten, C = Kapazität einer Platte)"},{"id":"2-BW03a-15","lj":"2. Lehrjahr · IT2V","st":"BW03 · Rechenblock","v":"RAID mit verschieden großen Platten","h":"Die kleinste Platte zählt."},{"id":"2-BW03a-16","lj":"2. Lehrjahr · IT2V","st":"BW03 · Rechenblock","v":"Elektrische Leistung","h":"P = U × I (W = V × A)"},{"id":"2-BW03a-17","lj":"2. Lehrjahr · IT2V","st":"BW03 · Rechenblock","v":"Energie","h":"W = P × t · 1 kWh = 1 000 Wh · ein Jahr = 8 760 h"},{"id":"2-BW03a-18","lj":"2. Lehrjahr · IT2V","st":"BW03 · Rechenblock","v":"Wirkungsgrad η","h":"η = {{P_{ab} // P_{zu}}} → P_{zu} = {{P_{ab} // η}} (ab = abgegeben, zu = zugeführt)"},{"id":"2-BW03a-19","lj":"2. Lehrjahr · IT2V","st":"BW03 · Rechenblock","v":"USV","h":"Unterbrechungsfreie Stromversorgung. Englisch UPS = Uninterruptible Power Supply. Hält Geräte bei Stromausfall am Laufen."},{"id":"2-BW03a-20","lj":"2. Lehrjahr · IT2V","st":"BW03 · Rechenblock","v":"Scheinleistung S und Wirkleistung P","h":"S in VA, P in Watt. P = S × cos φ → S = {{P // cos φ}} | Was ist S? Die Leistung, die die USV insgesamt liefern muss. Netzteile brauchen mehr, als sie als Wirkleistung (W) umsetzen. Deshalb rechnet man S in VA (Volt × Ampere) – USVs werden in VA verkauft."},{"id":"2-BW03a-21","lj":"2. Lehrjahr · IT2V","st":"BW03 · Rechenblock","v":"USV-Reserve","h":"Scheinleistung × 1,25 (25 % Reserve)"},{"id":"2-BW03a-22","lj":"2. Lehrjahr · IT2V","st":"BW03 · Rechenblock","v":"USV-Klassen VFD · VI · VFI","h":"VFD = Offline · VI = Line-Interactive · VFI = Online (Doppelwandler, bester Schutz) | VFD (Offline): schaltet erst beim Stromausfall auf den Akku um – kurze Umschaltzeit. · VI (Line-Interactive): gleicht zusätzlich Spannungsschwankungen aus. · VFI (Online): Die Geräte laufen immer über die USV – keine Umschaltzeit."},{"id":"2-BW04a-01","lj":"2. Lehrjahr · IT2V","st":"BW04 · IT-Sicherheit","v":"Vertraulichkeit","h":"Nur Befugte sehen die Daten."},{"id":"2-BW04a-02","lj":"2. Lehrjahr · IT2V","st":"BW04 · IT-Sicherheit","v":"Integrität","h":"Die Daten sind richtig und unverändert."},{"id":"2-BW04a-03","lj":"2. Lehrjahr · IT2V","st":"BW04 · IT-Sicherheit","v":"Verfügbarkeit","h":"Daten sind da und Systeme funktionieren, wenn man sie braucht."},{"id":"2-BW04a-04","lj":"2. Lehrjahr · IT2V","st":"BW04 · IT-Sicherheit","v":"Authentizität","h":"Der Absender ist echt."},{"id":"2-BW04a-05","lj":"2. Lehrjahr · IT2V","st":"BW04 · IT-Sicherheit","v":"Verbindlichkeit","h":"Der Absender kann nicht abstreiten, dass er die Nachricht geschickt hat. Wie ein Aushang am Schwarzen Brett: Jeder kann ihn lesen, aber er ist sicher von mir – ich kann nicht abstreiten, dass ich ihn geschrieben habe."},{"id":"2-BW04a-06","lj":"2. Lehrjahr · IT2V","st":"BW04 · IT-Sicherheit","v":"Schutzbedarfskategorien","h":"normal (Schaden begrenzt) · hoch (Schaden beträchtlich) · sehr hoch (Schaden bedroht die Firma oder Menschen)"},{"id":"2-BW04a-07","lj":"2. Lehrjahr · IT2V","st":"BW04 · IT-Sicherheit","v":"Maximumprinzip","h":"Ein System bekommt den höchsten Schutzbedarf seiner Anwendungen. Ein Raum den höchsten seiner Systeme."},{"id":"2-BW04a-08","lj":"2. Lehrjahr · IT2V","st":"BW04 · IT-Sicherheit","v":"4 Arten von Gefahren","h":"höhere Gewalt · technisches Versagen · menschliche Fehler · vorsätzliche Handlungen (Angriffe)"},{"id":"2-BW04a-09","lj":"2. Lehrjahr · IT2V","st":"BW04 · IT-Sicherheit","v":"Virus","h":"Schadsoftware, die sich an eine Datei hängt."},{"id":"2-BW04a-10","lj":"2. Lehrjahr · IT2V","st":"BW04 · IT-Sicherheit","v":"Wurm","h":"Schadsoftware, die sich selbst im Netz verbreitet."},{"id":"2-BW04a-11","lj":"2. Lehrjahr · IT2V","st":"BW04 · IT-Sicherheit","v":"Trojaner","h":"Schadsoftware, die als nützliches Programm getarnt ist."},{"id":"2-BW04a-12","lj":"2. Lehrjahr · IT2V","st":"BW04 · IT-Sicherheit","v":"Ransomware","h":"Verschlüsselt die Daten und verlangt Lösegeld (ransom = Lösegeld)."},{"id":"2-BW04a-13","lj":"2. Lehrjahr · IT2V","st":"BW04 · IT-Sicherheit","v":"Phishing","h":"Gefälschte Mails oder Webseiten, die Passwörter „abfischen“."},{"id":"2-BW04a-14","lj":"2. Lehrjahr · IT2V","st":"BW04 · IT-Sicherheit","v":"Social Engineering","h":"Angreifer täuschen Menschen, z. B. ein falscher Anruf vom „IT-Support“."},{"id":"2-BW04a-15","lj":"2. Lehrjahr · IT2V","st":"BW04 · IT-Sicherheit","v":"TOM","h":"Technische und organisatorische Maßnahmen zum Schutz der Daten."},{"id":"2-BW04a-16","lj":"2. Lehrjahr · IT2V","st":"BW04 · IT-Sicherheit","v":"2FA","h":"Two-Factor Authentication = Zwei-Faktor-Anmeldung. Zwei Nachweise, z. B. Passwort + Code auf dem Handy."},{"id":"2-BW04a-17","lj":"2. Lehrjahr · IT2V","st":"BW04 · IT-Sicherheit","v":"VPN","h":"Virtual Private Network = virtuelles privates Netz. Ein verschlüsselter Tunnel durch das Internet."},{"id":"2-BW04a-18","lj":"2. Lehrjahr · IT2V","st":"BW04 · IT-Sicherheit","v":"SSH statt Telnet – warum?","h":"SSH (Secure Shell = sichere Hülle) verschlüsselt alles. Telnet schickt das Passwort im Klartext."},{"id":"2-BW04a-19","lj":"2. Lehrjahr · IT2V","st":"BW04 · IT-Sicherheit","v":"BSI","h":"Bundesamt für Sicherheit in der Informationstechnik. Gibt das IT-Grundschutz-Kompendium heraus."},{"id":"2-BW04a-20","lj":"2. Lehrjahr · IT2V","st":"BW04 · IT-Sicherheit","v":"IT-Grundschutz-Modellierung","h":"Jedem Zielobjekt den passenden Baustein aus dem Kompendium zuordnen."},{"id":"2-BW04b-01","lj":"2. Lehrjahr · IT2V","st":"BW04 · Verschlüsselung","v":"Symmetrische Verschlüsselung","h":"Ein gemeinsamer Schlüssel für Ver- und Entschlüsseln. Schnell. Problem: Wie kommt der Schlüssel sicher zum Partner?"},{"id":"2-BW04b-02","lj":"2. Lehrjahr · IT2V","st":"BW04 · Verschlüsselung","v":"Asymmetrische Verschlüsselung","h":"Schlüsselpaar: öffentlicher Schlüssel (offenes Schloss) und privater Schlüssel. Langsam. Beispiel RSA."},{"id":"2-BW04b-03","lj":"2. Lehrjahr · IT2V","st":"BW04 · Verschlüsselung","v":"Caesar-Verschlüsselung","h":"Jeder Buchstabe wird um eine feste Zahl im Alphabet verschoben. Symmetrisch und leicht zu knacken."},{"id":"2-BW04b-04","lj":"2. Lehrjahr · IT2V","st":"BW04 · Verschlüsselung","v":"AES","h":"Advanced Encryption Standard = fortgeschrittener Verschlüsselungs-Standard. Symmetrisch, heute sicher, 128 bis 256 bit."},{"id":"2-BW04b-05","lj":"2. Lehrjahr · IT2V","st":"BW04 · Verschlüsselung","v":"DES","h":"Data Encryption Standard = Standard für Datenverschlüsselung. Von 1977, 56 bit, heute unsicher."},{"id":"2-BW04b-06","lj":"2. Lehrjahr · IT2V","st":"BW04 · Verschlüsselung","v":"Schlüsselraum bei n bit","h":"2^{n} mögliche Schlüssel"},{"id":"2-BW04b-07","lj":"2. Lehrjahr · IT2V","st":"BW04 · Verschlüsselung","v":"Anzahl Schlüssel symmetrisch","h":"{{n · (n − 1) // 2}} (n = Personen, jeder mit jedem)"},{"id":"2-BW04b-08","lj":"2. Lehrjahr · IT2V","st":"BW04 · Verschlüsselung","v":"Anzahl Schlüssel asymmetrisch","h":"n Schlüsselpaare – eines je Person"},{"id":"2-BW04b-09","lj":"2. Lehrjahr · IT2V","st":"BW04 · Verschlüsselung","v":"Womit verschlüsselt man asymmetrisch?","h":"Mit dem öffentlichen Schlüssel (Schloss) des Empfängers."},{"id":"2-BW04b-10","lj":"2. Lehrjahr · IT2V","st":"BW04 · Verschlüsselung","v":"Womit signiert man?","h":"Mit dem eigenen privaten Schlüssel. Prüfen mit dem öffentlichen Schlüssel des Absenders."},{"id":"2-BW04b-11","lj":"2. Lehrjahr · IT2V","st":"BW04 · Verschlüsselung","v":"Hashwert","h":"Digitaler Fingerabdruck. Nicht umkehrbar. Ein Zeichen anders → anderer Hashwert. Prüft die Integrität."},{"id":"2-BW04b-12","lj":"2. Lehrjahr · IT2V","st":"BW04 · Verschlüsselung","v":"SHA-256","h":"Secure Hash Algorithm = sicherer Hash-Algorithmus, Hashwert mit 256 bit. Heute sicher. MD5 und SHA-1 sind unsicher."},{"id":"2-BW04b-13","lj":"2. Lehrjahr · IT2V","st":"BW04 · Verschlüsselung","v":"CA","h":"Certification Authority = Bestätigungs-Stelle. Stellt Zertifikate aus."},{"id":"2-BW04b-14","lj":"2. Lehrjahr · IT2V","st":"BW04 · Verschlüsselung","v":"Zertifikat – was steht drin?","h":"Name des Servers, öffentlicher Schlüssel, Aussteller (CA), Gültigkeit (höchstens 200 Tage), Signatur der CA"},{"id":"2-BW04b-15","lj":"2. Lehrjahr · IT2V","st":"BW04 · Verschlüsselung","v":"PKI","h":"Public Key Infrastructure = Infrastruktur für öffentliche Schlüssel. Alle CAs, Zertifikate und Sperrlisten."},{"id":"2-BW04b-16","lj":"2. Lehrjahr · IT2V","st":"BW04 · Verschlüsselung","v":"TLS","h":"Transport Layer Security = Sicherheit auf der Transportschicht. Das Verfahren hinter HTTPS."},{"id":"2-BW04b-17","lj":"2. Lehrjahr · IT2V","st":"BW04 · Verschlüsselung","v":"HTTPS","h":"Hypertext Transfer Protocol Secure = sicheres Übertragungsprotokoll für Webseiten. Webseite mit Schloss."},{"id":"2-BW04b-18","lj":"2. Lehrjahr · IT2V","st":"BW04 · Verschlüsselung","v":"Hybride Verschlüsselung (HTTPS)","h":"Asymmetrisch wird nur der Sitzungsschlüssel übertragen. Die Daten selbst werden symmetrisch (AES) verschlüsselt."},{"id":"2-BW04c-01","lj":"2. Lehrjahr · IT2V","st":"BW04 · Datenschutz","v":"Datenschutz und Datensicherheit","h":"Datenschutz schützt Menschen. Datensicherheit schützt alle Daten."},{"id":"2-BW04c-02","lj":"2. Lehrjahr · IT2V","st":"BW04 · Datenschutz","v":"DSGVO","h":"Datenschutz-Grundverordnung der EU, gilt seit 2018. In Deutschland zusätzlich das BDSG (Bundesdatenschutzgesetz)."},{"id":"2-BW04c-03","lj":"2. Lehrjahr · IT2V","st":"BW04 · Datenschutz","v":"Personenbezogene Daten","h":"Angaben über eine bestimmte oder bestimmbare Person (Art. 4)."},{"id":"2-BW04c-04","lj":"2. Lehrjahr · IT2V","st":"BW04 · Datenschutz","v":"Besonders geschützte Daten (Art. 9)","h":"Gesundheit · Herkunft · Religion · politische Meinung · Gewerkschaft · Sexualleben · genetische und biometrische Daten"},{"id":"2-BW04c-05","lj":"2. Lehrjahr · IT2V","st":"BW04 · Datenschutz","v":"Grundsätze (Art. 5)","h":"Rechtmäßigkeit · Transparenz · Zweckbindung · Datenminimierung · Richtigkeit · Speicherbegrenzung · Integrität und Vertraulichkeit · Rechenschaftspflicht"},{"id":"2-BW04c-06","lj":"2. Lehrjahr · IT2V","st":"BW04 · Datenschutz","v":"Datenminimierung","h":"Nur so viele Daten erheben, wie man wirklich braucht."},{"id":"2-BW04c-07","lj":"2. Lehrjahr · IT2V","st":"BW04 · Datenschutz","v":"Speicherbegrenzung","h":"Daten löschen, wenn man sie nicht mehr braucht."},{"id":"2-BW04c-08","lj":"2. Lehrjahr · IT2V","st":"BW04 · Datenschutz","v":"Wann ist Verarbeitung erlaubt? (Art. 6)","h":"Gesetz · Vertrag · Einwilligung · berechtigtes Interesse"},{"id":"2-BW04c-09","lj":"2. Lehrjahr · IT2V","st":"BW04 · Datenschutz","v":"Rechte der Betroffenen","h":"Auskunft · Berichtigung · Löschung · Einschränkung · Datenübertragbarkeit · Widerspruch"},{"id":"2-BW04c-10","lj":"2. Lehrjahr · IT2V","st":"BW04 · Datenschutz","v":"Informationspflicht","h":"Wer Daten erhebt, muss die Menschen vorher informieren (Art. 13 DSGVO), z. B. mit einem Hinweisschild bei Videoüberwachung: wer überwacht, warum und wie lange gespeichert wird."},{"id":"2-BW04c-11","lj":"2. Lehrjahr · IT2V","st":"BW04 · Datenschutz","v":"Frist für die Antwort an Betroffene","h":"innerhalb eines Monats"},{"id":"2-BW04c-12","lj":"2. Lehrjahr · IT2V","st":"BW04 · Datenschutz","v":"Datenpanne melden","h":"innerhalb von 72 Stunden an die Aufsichtsbehörde (Art. 33)"},{"id":"2-BW04c-13","lj":"2. Lehrjahr · IT2V","st":"BW04 · Datenschutz","v":"Datenschutzbeauftragter – ab wann?","h":"ab 20 Personen, die ständig mit personenbezogenen Daten arbeiten (§ 38 BDSG)"},{"id":"2-BW04c-14","lj":"2. Lehrjahr · IT2V","st":"BW04 · Datenschutz","v":"Bußgeld bei Verstößen","h":"bis 20 Mio. € oder 4 % des weltweiten Jahresumsatzes"},{"id":"2-BW05a-01","lj":"2. Lehrjahr · IT2V","st":"BW05 · Virtualisierung und Partitionierung","v":"Host","h":"Der echte Server (die Hardware), auf dem virtuelle Maschinen laufen."},{"id":"2-BW05a-02","lj":"2. Lehrjahr · IT2V","st":"BW05 · Virtualisierung und Partitionierung","v":"Gast / VM","h":"Virtuelle Maschine: ein Computer aus Software mit eigenem Betriebssystem."},{"id":"2-BW05a-03","lj":"2. Lehrjahr · IT2V","st":"BW05 · Virtualisierung und Partitionierung","v":"Hypervisor","h":"Verteilt CPU, RAM und Speicher des Hosts an die VMs."},{"id":"2-BW05a-04","lj":"2. Lehrjahr · IT2V","st":"BW05 · Virtualisierung und Partitionierung","v":"Hypervisor Typ 1","h":"Läuft direkt auf der Hardware. Für Server, schnell."},{"id":"2-BW05a-05","lj":"2. Lehrjahr · IT2V","st":"BW05 · Virtualisierung und Partitionierung","v":"Hypervisor Typ 2","h":"Läuft als Programm auf einem Betriebssystem. Zum Testen und Lernen."},{"id":"2-BW05a-06","lj":"2. Lehrjahr · IT2V","st":"BW05 · Virtualisierung und Partitionierung","v":"Snapshot","h":"Gespeicherter Zustand einer VM. Man kann dorthin zurück. Ersetzt kein Backup!"},{"id":"2-BW05a-07","lj":"2. Lehrjahr · IT2V","st":"BW05 · Virtualisierung und Partitionierung","v":"IaaS","h":"Infrastructure as a Service = Infrastruktur als Dienst. Man mietet Hardware, den Rest macht man selbst."},{"id":"2-BW05a-08","lj":"2. Lehrjahr · IT2V","st":"BW05 · Virtualisierung und Partitionierung","v":"PaaS","h":"Platform as a Service = Plattform als Dienst. Man mietet eine Plattform, das Betriebssystem macht der Anbieter."},{"id":"2-BW05a-09","lj":"2. Lehrjahr · IT2V","st":"BW05 · Virtualisierung und Partitionierung","v":"SaaS","h":"Software as a Service = Software als Dienst. Fertiges Programm im Browser, der Anbieter macht alles."},{"id":"2-BW05a-10","lj":"2. Lehrjahr · IT2V","st":"BW05 · Virtualisierung und Partitionierung","v":"Public, Private, Hybrid Cloud","h":"Public = großer Anbieter für alle · Private = nur eine Firma · Hybrid = Mischung"},{"id":"2-BW05a-11","lj":"2. Lehrjahr · IT2V","st":"BW05 · Virtualisierung und Partitionierung","v":"AV-Vertrag","h":"Auftragsverarbeitungs-Vertrag: nötig, wenn ein Cloud-Anbieter personenbezogene Daten für die Firma verarbeitet."},{"id":"2-BW05a-12","lj":"2. Lehrjahr · IT2V","st":"BW05 · Virtualisierung und Partitionierung","v":"Partition","h":"Abgetrennter Bereich eines Datenträgers. Jede Partition bekommt ein Dateisystem."},{"id":"2-BW05a-13","lj":"2. Lehrjahr · IT2V","st":"BW05 · Virtualisierung und Partitionierung","v":"NTFS","h":"New Technology File System = Dateisystem der neuen Technik. Für Windows."},{"id":"2-BW05a-14","lj":"2. Lehrjahr · IT2V","st":"BW05 · Virtualisierung und Partitionierung","v":"FAT32","h":"File Allocation Table = Datei-Zuordnungs-Tabelle, 32 bit. Alt, überall lesbar, höchstens 2³² Byte = 4 GiB je Datei."},{"id":"2-BW05a-15","lj":"2. Lehrjahr · IT2V","st":"BW05 · Virtualisierung und Partitionierung","v":"exFAT","h":"Für USB-Sticks und Speicherkarten, ohne 4-GiB-Grenze."},{"id":"2-BW05a-16","lj":"2. Lehrjahr · IT2V","st":"BW05 · Virtualisierung und Partitionierung","v":"ext4","h":"Dateisystem für Linux."},{"id":"2-BW05a-17","lj":"2. Lehrjahr · IT2V","st":"BW05 · Virtualisierung und Partitionierung","v":"MBR","h":"Master Boot Record = Haupt-Start-Eintrag. Alte Partitionstabelle: höchstens 4 primäre Partitionen, höchstens 2 TiB."},{"id":"2-BW05a-18","lj":"2. Lehrjahr · IT2V","st":"BW05 · Virtualisierung und Partitionierung","v":"MBR-Grenze berechnen","h":"2³² Sektoren × 2⁹ Byte = 2⁴¹ Byte = 2 TiB"},{"id":"2-BW05a-19","lj":"2. Lehrjahr · IT2V","st":"BW05 · Virtualisierung und Partitionierung","v":"GPT","h":"GUID Partition Table = Partitionstabelle mit weltweit eindeutiger Kennung. Neu: viele Partitionen, große Platten."},{"id":"2-BW05a-20","lj":"2. Lehrjahr · IT2V","st":"BW05 · Virtualisierung und Partitionierung","v":"BIOS","h":"Basic Input Output System = grundlegendes Ein-Ausgabe-System. Alt, startet vom MBR."},{"id":"2-BW05a-21","lj":"2. Lehrjahr · IT2V","st":"BW05 · Virtualisierung und Partitionierung","v":"UEFI","h":"Unified Extensible Firmware Interface = einheitliche, erweiterbare Firmware-Schnittstelle. Startet von GPT und braucht die EFI-Systempartition (FAT32)."},{"id":"2-BW05a-22","lj":"2. Lehrjahr · IT2V","st":"BW05 · Virtualisierung und Partitionierung","v":"RDP","h":"Remote Desktop Protocol = Protokoll für den fernen Schreibtisch. Nie offen ins Internet – nur im Firmennetz oder über VPN."},{"id":"2-BW05b-01","lj":"2. Lehrjahr · IT2V","st":"BW05 · Software und Lizenzen","v":"Systemsoftware","h":"Betriebssystem und Treiber – sie lassen den Computer laufen."},{"id":"2-BW05b-02","lj":"2. Lehrjahr · IT2V","st":"BW05 · Software und Lizenzen","v":"Standardsoftware","h":"Fertige Anwendung für viele Kunden, z. B. ein Office-Programm."},{"id":"2-BW05b-03","lj":"2. Lehrjahr · IT2V","st":"BW05 · Software und Lizenzen","v":"Branchensoftware","h":"Fertige Anwendung für eine bestimmte Branche, z. B. für Schreinereien."},{"id":"2-BW05b-04","lj":"2. Lehrjahr · IT2V","st":"BW05 · Software und Lizenzen","v":"Individualsoftware","h":"Wird eigens für einen Kunden programmiert."},{"id":"2-BW05b-05","lj":"2. Lehrjahr · IT2V","st":"BW05 · Software und Lizenzen","v":"Proprietäre Software","h":"Quellcode geheim. Nutzung nach Lizenzvertrag."},{"id":"2-BW05b-06","lj":"2. Lehrjahr · IT2V","st":"BW05 · Software und Lizenzen","v":"Open Source","h":"Quellcode offen. Die Lizenzbedingungen muss man trotzdem einhalten."},{"id":"2-BW05b-07","lj":"2. Lehrjahr · IT2V","st":"BW05 · Software und Lizenzen","v":"Freeware","h":"Kostenlos, aber der Quellcode ist geschlossen."},{"id":"2-BW05b-08","lj":"2. Lehrjahr · IT2V","st":"BW05 · Software und Lizenzen","v":"Shareware","h":"Erst testen, dann bezahlen."},{"id":"2-BW05b-09","lj":"2. Lehrjahr · IT2V","st":"BW05 · Software und Lizenzen","v":"EULA","h":"End User License Agreement = Endnutzer-Lizenz-Vereinbarung. Die Nutzungsregeln, denen man beim Installieren zustimmt."},{"id":"2-BW05b-10","lj":"2. Lehrjahr · IT2V","st":"BW05 · Software und Lizenzen","v":"OEM-Lizenz","h":"Original Equipment Manufacturer = ursprünglicher Geräte-Hersteller. Die Lizenz ist an das Gerät gebunden."},{"id":"2-BW05b-11","lj":"2. Lehrjahr · IT2V","st":"BW05 · Software und Lizenzen","v":"GPL","h":"General Public License = allgemeine öffentliche Lizenz. Open Source: Wer das Programm weitergibt, muss den Quellcode mitgeben."},{"id":"2-BW05b-12","lj":"2. Lehrjahr · IT2V","st":"BW05 · Software und Lizenzen","v":"CAL","h":"Client Access License = Client-Zugriffs-Lizenz. Erlaubnis für ein Gerät oder einen Nutzer, auf einen Server zuzugreifen."},{"id":"2-BW05b-13","lj":"2. Lehrjahr · IT2V","st":"BW05 · Software und Lizenzen","v":"Lizenz pro Gerät oder pro Nutzer?","h":"Man zählt beides und nimmt, was weniger kostet."},{"id":"2-BW05b-14","lj":"2. Lehrjahr · IT2V","st":"BW05 · Software und Lizenzen","v":"Kauf oder Abo – Rechnung","h":"{{Kaufpreis // Monatspreis}} = Monate, ab denen der Kauf günstiger ist."},{"id":"2-BW05c-01","lj":"2. Lehrjahr · IT2V","st":"BW05 · Backup","v":"Vollsicherung","h":"Sichert alle Daten."},{"id":"2-BW05c-02","lj":"2. Lehrjahr · IT2V","st":"BW05 · Backup","v":"Inkrementelle Sicherung","h":"Sichert die Änderungen seit der letzten Sicherung (egal welcher Art)."},{"id":"2-BW05c-03","lj":"2. Lehrjahr · IT2V","st":"BW05 · Backup","v":"Differenzielle Sicherung","h":"Sichert alle Änderungen seit der letzten Vollsicherung."},{"id":"2-BW05c-04","lj":"2. Lehrjahr · IT2V","st":"BW05 · Backup","v":"Restore-Kette inkrementell","h":"Zuerst die Vollsicherung, danach alle Inkremente der Reihe nach. Fehlt eines, bricht die Kette."},{"id":"2-BW05c-05","lj":"2. Lehrjahr · IT2V","st":"BW05 · Backup","v":"Restore-Kette differenziell","h":"Zuerst die Vollsicherung, danach nur die letzte differenzielle Sicherung."},{"id":"2-BW05c-06","lj":"2. Lehrjahr · IT2V","st":"BW05 · Backup","v":"RPO","h":"Recovery Point Objective = Wiederherstellungs-Punkt-Ziel. Wie viel Arbeit darf höchstens verloren gehen?"},{"id":"2-BW05c-07","lj":"2. Lehrjahr · IT2V","st":"BW05 · Backup","v":"RTO","h":"Recovery Time Objective = Wiederherstellungs-Zeit-Ziel. Wie schnell muss alles wieder laufen?"},{"id":"2-BW05c-08","lj":"2. Lehrjahr · IT2V","st":"BW05 · Backup","v":"Restoredauer","h":"t = {{Datenmenge (Byte) × 8 // Datenrate (bit/s)}} · Datenmenge = alle Sicherungen der Kette · mit dem RTO vergleichen"},{"id":"2-BW05c-09","lj":"2. Lehrjahr · IT2V","st":"BW05 · Backup","v":"3-2-1-Regel","h":"3 Kopien (Original + 2 Backups) · 2 verschiedene Medien · 1 Kopie außer Haus"},{"id":"2-BW05c-10","lj":"2. Lehrjahr · IT2V","st":"BW05 · Backup","v":"Generationenprinzip","h":"Großvater (monatlich) · Vater (wöchentlich) · Sohn (täglich) – ältere Stände werden aufgehoben."}];
+const IV = [0,1,2,4,8,16];
+const KEY = 'fisi-lernkartei-v1';
+let S = {c:{}, sel:null, np:10, hint:true, nd:{}};
+try { const r = localStorage.getItem(KEY); if (r) S = Object.assign(S, JSON.parse(r)); } catch(e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} };
+
+const pad = n => String(n).padStart(2,'0');
+const dstr = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today = () => dstr(new Date());
+const addDays = n => { const d = new Date(); d.setDate(d.getDate()+n); return dstr(d); };
+const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = t => esc(t)
+  .replace(/\^\{([^}]+)\}/g,'<sup>$1</sup>')
+  .replace(/_\{([^}]+)\}/g,'<sub>$1</sub>')
+  .replace(/\{\{(.+?) \/\/ (.+?)\}\}/g,'<span class="frac"><span>$1</span><span>$2</span></span>')
+  .split(' | ').map(p => '<p>'+p+'</p>').join('');
+
+const decks = [];
+for (const k of KARTEN) { let d = decks.find(x => x.st === k.st && x.lj === k.lj); if (!d) decks.push(d = {lj:k.lj, st:k.st, ids:[]}); d.ids.push(k.id); }
+if (!S.sel) S.sel = decks.map(d => d.st);
+const byId = Object.fromEntries(KARTEN.map(k => [k.id,k]));
+const active = () => KARTEN.filter(k => S.sel.includes(k.st));
+const isDue = k => S.c[k.id] && S.c[k.id][1] <= today();
+const newLeft = () => Math.max(0, S.np - (S.nd[today()]||0));
+
+const $ = id => document.getElementById(id);
+function home(){
+  const A = active(), cnt = [0,0,0,0,0,0], due = [0,0,0,0,0,0];
+  let fresh = 0;
+  for (const k of A) { const s = S.c[k.id]; if (!s) { fresh++; continue; } cnt[s[0]]++; if (isDue(k)) due[s[0]]++; }
+  const mx = Math.max(1, fresh, ...cnt);
+  $('box').innerHTML = [1,2,3,4,5].map(b => {
+    const h = cnt[b] ? Math.max(6, Math.round(cnt[b]/mx*100)) : 0;
+    return `<div class="fach${due[b]?' due':''}"><div class="stack">${h?`<div class="pile" style="height:${h}%"></div>`:''}</div><b>${cnt[b]}</b><small>Fach ${b}${due[b]?'<br>'+due[b]+' fällig':''}</small></div>`;
+  }).join('') + `<div class="legend">${fresh} neue Karten warten · ${A.length} Karten ausgewählt</div>`;
+  const nDue = due.reduce((a,b)=>a+b,0), nNew = Math.min(fresh, newLeft());
+  $('today').textContent = nDue + nNew === 0
+    ? (A.length ? 'Für heute ist alles gelernt. Morgen geht es weiter!' : 'Bitte wählen Sie unten mindestens ein Thema.')
+    : `${nDue} Karten zum Wiederholen und ${nNew} neue Karten.`;
+  $('start').disabled = nDue + nNew === 0;
+  let lj = '';
+  $('decks').innerHTML = '<h2>Was möchten Sie lernen?</h2>' + decks.map((d,i) => {
+    const gel = d.ids.filter(id => S.c[id] && S.c[id][0] >= 4).length;
+    const head = d.lj !== lj ? `<div class="lj">${esc(lj = d.lj)}</div>` : '';
+    return head + `<label><input type="checkbox" id="deck${i}" data-st="${esc(d.st)}" ${S.sel.includes(d.st)?'checked':''}><span>${esc(d.st)}</span><span class="n">${d.ids.length} Karten<br>${gel} sicher</span></label>`;
+  }).join('');
+  $('newper').value = String(S.np);
+  $('hint').hidden = !S.hint;
+  const known = Object.keys(S.c).length;
+  $('foot').textContent = `${KARTEN.length} Karten insgesamt · ${known} schon begonnen · Fach 4 und 5 zählen als „sicher“.`;
+}
+
+let Q = [], pos = 0, total = 0, okN = 0, flipped = false;
+function startLearn(){
+  const A = active();
+  const due = A.filter(isDue).sort((a,b) => S.c[a.id][0]-S.c[b.id][0]);
+  const fresh = A.filter(k => !S.c[k.id]).slice(0, newLeft());
+  Q = [...due, ...fresh].map(k => k.id); pos = 0; total = Q.length; okN = 0;
+  if (!total) return;
+  $('home').style.display = 'none'; $('learn').style.display = 'block';
+  show();
+}
+function show(){
+  flipped = false;
+  if (pos >= Q.length) return finish();
+  const k = byId[Q[pos]], s = S.c[k.id];
+  $('cnt').textContent = `Karte ${Math.min(pos+1,Q.length)} von ${Q.length}`;
+  $('prog').style.width = (pos/Q.length*100)+'%';
+  $('stage').innerHTML = `<div class="ic" id="ic"><div class="head"><span>${esc(k.st)}</span><span>${s?'Fach '+s[0]:'neu'}</span></div>
+    <div class="body"><div class="front">${fmt(k.v)}</div><div class="back">${fmt(k.h)}</div></div></div>
+    <div class="acts" id="acts"><button class="turn" id="turn" type="button">Umdrehen</button></div>`;
+  $('turn').addEventListener('click', flip);
+  $('turn').focus();
+}
+function flip(){
+  flipped = true;
+  $('ic').classList.add('flip');
+  $('acts').innerHTML = '<button class="no" id="no" type="button">Nicht gewusst</button><button class="ok" id="ok" type="button">Gewusst</button>';
+  $('no').addEventListener('click', () => answer(false));
+  $('ok').addEventListener('click', () => answer(true));
+}
+function answer(ok){
+  const id = Q[pos], s = S.c[id];
+  if (!s) S.nd[today()] = (S.nd[today()]||0) + 1;
+  if (ok) { const b = s ? Math.min(5, s[0]+1) : 2; S.c[id] = [b, addDays(IV[b])]; okN++; }
+  else { S.c[id] = [1, addDays(1)]; Q.push(id); }
+  for (const d of Object.keys(S.nd)) if (d < addDays(-7)) delete S.nd[d];
+  save(); pos++; show();
+}
+function finish(){
+  $('prog').style.width = '100%';
+  $('cnt').textContent = 'Geschafft';
+  $('stage').innerHTML = `<div class="ic"><div class="head"><span>Ergebnis</span><span>${today().split('-').reverse().join('.')}</span></div>
+    <div class="body done"><b>${total} Karten</b><p>Sie haben heute ${total} Karten gelernt. Was Sie nicht wussten, kommt morgen wieder.</p></div></div>
+    <div class="acts"><button class="turn" id="back" type="button">Zur Lernkartei</button></div>`;
+  $('back').addEventListener('click', toHome);
+}
+function toHome(){ $('learn').style.display = 'none'; $('home').style.display = 'block'; home(); window.scrollTo(0,0); }
+
+$('start').addEventListener('click', startLearn);
+$('stop').addEventListener('click', toHome);
+$('hintx').addEventListener('click', () => { S.hint = false; save(); home(); });
+$('newper').addEventListener('change', e => { S.np = +e.target.value; save(); home(); });
+$('decks').addEventListener('change', e => {
+  const st = e.target.dataset.st; if (!st) return;
+  S.sel = e.target.checked ? [...new Set([...S.sel, st])] : S.sel.filter(x => x !== st);
+  save(); home();
+});
+document.addEventListener('keydown', e => {
+  if ($('learn').style.display !== 'block') return;
+  if (e.key === ' ' && !flipped && $('turn')) { e.preventDefault(); flip(); }
+  else if (flipped && (e.key === 'ArrowRight' || e.key === 'j')) answer(true);
+  else if (flipped && (e.key === 'ArrowLeft' || e.key === 'n')) answer(false);
+});
+const encode = () => btoa(unescape(encodeURIComponent(JSON.stringify({v:1, c:S.c, sel:S.sel, np:S.np}))));
+$('copy').addEventListener('click', async () => {
+  const code = encode(); $('code').value = code;
+  try { await navigator.clipboard.writeText(code); $('copymsg').textContent = 'Kopiert. Jetzt in den Notizen einfügen.'; }
+  catch(e) { $('code').select(); $('copymsg').textContent = 'Code steht im Feld – bitte selbst kopieren.'; }
+});
+$('load').addEventListener('click', () => {
+  try {
+    const o = JSON.parse(decodeURIComponent(escape(atob($('code').value.trim()))));
+    if (!o || typeof o.c !== 'object') throw 0;
+    const c = {};
+    for (const [id, s] of Object.entries(o.c)) if (byId[id] && Array.isArray(s) && s[0]>=1 && s[0]<=5 && /^\d{4}-\d\d-\d\d$/.test(s[1])) c[id] = [s[0], s[1]];
+    S.c = c; if (Array.isArray(o.sel)) S.sel = o.sel.filter(x => decks.some(d => d.st === x)); if (o.np) S.np = +o.np || 10;
+    save(); home(); $('loadmsg').textContent = 'Lernstand übernommen.';
+  } catch(e) { $('loadmsg').textContent = 'Der Code ist nicht gültig.'; }
+});
+let armed = false;
+$('reset').addEventListener('click', () => {
+  if (!armed) { armed = true; $('loadmsg').textContent = 'Wirklich alles auf Fach 1? Zum Bestätigen noch einmal tippen.'; return; }
+  armed = false; S.c = {}; S.nd = {}; save(); home(); $('loadmsg').textContent = 'Alles zurückgesetzt.';
+});
+home();
+}
+</script>
+</body>
+</html>
